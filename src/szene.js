@@ -64,7 +64,7 @@ function start(glyphen) {
         vec3 c = mix(a, b, clamp(w, 0., 1.));
         // Ruhige, dunkle Seite für den Text
         float foto = mix(uFa, uFb, clamp(w, 0., 1.));
-        float t = mix(smoothstep(.62, .0, v.y), smoothstep(.72, .05, v.x), uSeite);
+        float t = mix(smoothstep(.62, .0, v.y), smoothstep(.72, .05, uSeite < 0. ? 1. - v.x : v.x), abs(uSeite));
         c *= 1. - foto * t * .72;
         c += (h21(gl_FragCoord.xy) - .5) / 180.;
         gl_FragColor = vec4(max(c, 0.), 1.);
@@ -72,6 +72,24 @@ function start(glyphen) {
       }`,
   }));
   wand.frustumCulled = false; wand.renderOrder = -10; szene.add(wand);
+
+  // ---------- Lichtstaub: schwebt im Stand, wird im Flug zu Strichen ----------
+  const staub = { uKamera: { value: new T.Vector3() }, uZug: { value: new T.Vector3() }, uT: { value: 0 } };
+  const flimmer = (() => {
+    const N = innerWidth > 800 ? 420 : 200, saat = new Float32Array(N * 6), spitze = new Float32Array(N * 2);
+    for (let n = 0; n < N; n++) { for (let k = 0; k < 3; k++) saat[n * 6 + k] = saat[n * 6 + 3 + k] = Math.random(); spitze[n * 2 + 1] = 1; }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(saat, 3)); g.setAttribute('aSpitze', new T.BufferAttribute(spitze, 1));
+    const m = new T.LineSegments(g, new T.ShaderMaterial({ uniforms: staub, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: `attribute float aSpitze; uniform vec3 uKamera, uZug; uniform float uT; varying float vA;
+        void main(){ vec3 feld = vec3(26., 15., 34.), p = position * feld + vec3(sin(uT * .2 + position.y * 20.), uT * .12, cos(uT * .17 + position.x * 20.)) * .5;
+          p = uKamera + mod(p - uKamera, feld) - feld * .5;
+          float tiefe = distance(p, uKamera), tempo = min(length(uZug), 1.);
+          vA = smoothstep(1.2, 4., tiefe) * smoothstep(17., 9., tiefe) * mix(.3 + .3 * sin(uT * 1.3 + position.z * 40.), .55, tempo) * (1. - aSpitze * tempo);
+          p += aSpitze * (vec3(.018, .03, 0.) + uZug * 2.4);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+      fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(vec3(.86, .92, 1.), vA); }' }));
+    m.frustumCulled = false; m.renderOrder = 8; szene.add(m); return m;
+  })();
 
   // ---------- Kacheln ----------
   const B = 6, H = 4, NX = 18, NY = 12;
@@ -163,7 +181,7 @@ function start(glyphen) {
     const u = { uBild: { value: leer }, uA: { value: 0 }, uSog: { value: 0 }, uMaus: { value: new T.Vector3() }, uHell: { value: 1 }, ...gemeinsam };
     const netz = sp => { const m = new T.InstancedMesh(kachel, new T.ShaderMaterial({ uniforms: { ...u, uSpiegel: { value: sp } }, vertexShader: kachelVs, fragmentShader: kachelFs, transparent: !!sp, depthWrite: !sp }), NX * NY); m.frustumCulled = false; m.renderOrder = sp ? -5 : 0; g.add(m); return m; };
     const echt = netz(0), spiegel = netz(1);
-    bildDatei(`bilder/${f.id}.jpg`, u.uBild);
+    const da = { rein: 0, fertig: false }; bildDatei(`bilder/${f.id}.jpg`, u.uBild, () => { da.fertig = true; });
     const raum = { value: leer }; bildDatei(`bilder/${f.id}-raum.jpg`, raum);
     const neben = [2, 3].map((n, s) => { const t = { value: leer }; bildDatei(`bilder/${f.id}-${n}.jpg`, t); const p = platte(2.3, 1.533, .1, t); szene.add(p); return p; });
     let logo;
@@ -172,7 +190,7 @@ function start(glyphen) {
     g.add(logo);
     const ziel = new T.Mesh(new T.PlaneGeometry(B, H), new T.MeshBasicMaterial({ visible: false })); g.add(ziel);
     ziel.userData.k = k;
-    return { ...f, k, g, u, echt, spiegel, raum, neben, logoP: logo, ziel, maus: 0 };
+    return { ...f, k, g, u, echt, spiegel, raum, neben, logoP: logo, ziel, maus: 0, da, seite: k % 2 ? -1 : 1 };
   });
 
   // ---------- Schriftzug ----------
@@ -200,7 +218,7 @@ function start(glyphen) {
       }
       x += gl.w + .035;
     }
-    for (const m of teile) { m.position.x -= x / 2; m.position.z = -.1; }
+    for (const m of teile) { m.position.x = m.userData.x -= x / 2; m.position.z = -.1; }
     wort.userData.breite = max(x, .1);
   }
 
@@ -226,12 +244,12 @@ function start(glyphen) {
 
   // ---------- Fahrt ----------
   const z = { p: 0, auf: 0, maus: new T.Vector2(), mausZiel: new T.Vector2() };
-  let breite = 1, hoehe = 1, schmal = false, lagen = [], abstand = 11, schritt = 17;
+  let breite = 1, hoehe = 1, schmal = false, lagen = [], abstand = 11, schritt = 17, guete = 1.75, takte = 0, summe = 0;
   const mitte = new T.Vector3(), ort = new T.Vector3(), v = new T.Vector3();
 
   function messen() {
     breite = innerWidth; hoehe = buehne.clientHeight; schmal = breite <= 800;
-    renderer.setPixelRatio(min(devicePixelRatio || 1, schmal ? 1.75 : 1.75));
+    renderer.setPixelRatio(min(devicePixelRatio || 1, guete));
     renderer.setSize(breite, hoehe, false);
     kamera.aspect = breite / hoehe;
     abstand = schmal ? 22 * max(.62, .47 / kamera.aspect) : max(11.8, 20.4 / kamera.aspect);
@@ -255,8 +273,8 @@ function start(glyphen) {
       const d = schmal ? 9.4 / (.6115 * kamera.aspect) : max(14.5, 25 / kamera.aspect);
       zu.mitte.set(0, schmal ? 0 : -.55, 0); zu.ort.set(sin(drift * .35) * d * .5, .5 + drift * 1.2, d); zu.x = 0; zu.y = schmal ? .19 : .075;
     } else if (n <= firmen.length) {
-      gang(n - 1); zu.mitte.copy(v); const w = misch(-.2, .13, drift);
-      zu.ort.set(sin(w) * abstand, .35 + drift * .5, cos(w) * abstand - drift * .7).add(v); zu.x = schmal ? 0 : -.195; zu.y = schmal ? .2 : 0;
+      const s = schmal ? 1 : firmen[n - 1].seite; gang(n - 1); zu.mitte.copy(v); const w = misch(-.2, .13, drift) * s;
+      zu.ort.set(sin(w) * abstand, .35 + drift * .5, cos(w) * abstand - drift * .7).add(v); zu.x = schmal ? 0 : -.195 * s; zu.y = schmal ? .2 : 0;
     } else {
       const d = schmal ? 17.5 / (.6115 * kamera.aspect) : max(33, 57 / kamera.aspect), w = misch(-.42, .3, drift);
       zu.mitte.set(0, 7.6, hausZ()); zu.ort.set(sin(w) * d, 3.2 + drift * 3, hausZ() + cos(w) * d); zu.x = schmal ? 0 : -.2; zu.y = schmal ? .17 : 0;
@@ -264,11 +282,14 @@ function start(glyphen) {
     return zu;
   }
   const P = () => ({ mitte: new T.Vector3(), ort: new T.Vector3(), x: 0, y: 0 }), a1 = P(), a2 = P();
+  const vorher = new T.Vector3();
   const strahl = new T.Raycaster(), punkt = new T.Vector2(), e1 = new T.Plane(), treff = new T.Vector3(), vorn = new T.Vector3();
 
   let zeit = 0, zuletzt = 0, nahN = -1;
   function bild(jetzt) {
-    const dt = min((jetzt - zuletzt) / 1000, .06); zuletzt = jetzt;
+    const roheZeit = jetzt - zuletzt, dt = min(roheZeit / 1000, .06); zuletzt = jetzt;
+    // Auf langsamen Geräten lieber etwas weniger Auflösung als Ruckeln
+    if (roheZeit < 150) { summe += roheZeit; if (++takte === 50) { if (summe / takte > 24 && guete > .8) { guete = max(.8, min(guete, devicePixelRatio || 1) * .8); messen(); } takte = summe = 0; } }
     const still = ruhig.matches; if (!still) zeit += dt;
     const folgen = k => still ? 1 : 1 - Math.exp(-dt * k);
     z.p += (fortschritt() - z.p) * folgen(5.5);
@@ -289,12 +310,15 @@ function start(glyphen) {
       f.g.rotation.set(0, 0, 0); f.g.scale.setScalar(1);
       if (n === 0) {
         // Auftakt: alle Fotos im Bogen hinter dem Schriftzug
-        const s = k - (firmen.length - 1) / 2, m = schmal ? .47 : .385, wx = 2.36;
-        const bx = (schmal ? [-3.1, 0, 3.1][k % 3] : s * wx) + sin(zeit * .3 + k) * .05, by = schmal ? (k < 3 ? 3.3 : 1.1) : 1.42 - abs(s) * .1 + sin(zeit * .7 + k * 1.3) * .09, bz = schmal ? -.6 : -1.6 + s * s * .3;
-        f.g.position.set(bx, by, bz); f.g.rotation.y = schmal ? 0 : -s * .2; f.g.scale.setScalar(m);
-        a = klemm(z.auf * 1.7 - abs(s) * .12);
+        // Handy: zwei gegenläufige Reihen
+        const reihe = schmal && k > 2 ? -1 : 1, zahl = schmal ? 3 : firmen.length, m = schmal ? .55 : .62;
+        const weg = schmal ? 13 : max(24, a1.ort.distanceTo(a1.mitte) * .6115 * kamera.aspect * 1.12 + 4.4), roll = (k % 3 + (schmal ? 0 : k - k % 3) - (zahl - 1) / 2) / zahl - reihe * zeit * .011;
+        const s = ((roll + .5) % 1 + 1) % 1 - .5;
+        const bx = s * weg, by = (schmal ? (k < 3 ? 3.35 : .98) : 1.5) + sin(zeit * .7 + k * 1.3) * .06, bz = schmal ? -.6 : -2.6 + s * s * 9;
+        f.g.position.set(bx, by, bz); f.g.rotation.y = schmal ? 0 : -s * 1.1; f.g.scale.setScalar(m);
+        if (f.da.fertig && z.auf > .3) f.da.rein = still ? 1 : min(1, f.da.rein + dt / 1.8); a = f.da.rein;
         if (k === 0) { gang(0); const t = weich(roh * 1.25); f.g.position.lerp(v, t); f.g.rotation.y *= 1 - t; f.g.scale.setScalar(misch(m, 1, t)); }
-        else a *= 1 - klemm(roh * 2);
+        else { a *= 1 - klemm(roh * 1.7); sog = roh > 0 ? 1 : 0; }
       } else if (imHaus) {
         const [x, y] = facade(k); f.g.position.set(x, y, hausZ() + .25); a = n === ende ? 1 : klemm(schluss * 1.5 - k * .09); sog = 1;
       } else {
@@ -314,14 +338,15 @@ function start(glyphen) {
       const eigen = akt === n ? 1 - klemm(roh * 3) : akt === n + 1 && n > 0 && !imHaus ? klemm((roh - .72) / .28) : akt === 1 && n === 0 ? klemm((roh - .8) / .2) : 0;
       const zeig = weich(max(eigen, imHaus ? klemm((a - .75) * 4) : 0));
       const [lb, lh] = f.logo; f.logoP.visible = zeig > .01; f.logoP.scale.setScalar(max(.001, zeig * (imHaus ? .82 : 1)));
-      f.logoP.position.set(-B / 2 + lb / 2 + (imHaus ? .1 : schmal ? .12 : -.32), -H / 2 + lh / 2 + (imHaus ? .12 : -.3), imHaus ? .75 : .95 + sin(zeit * .8) * .06);
-      f.logoP.rotation.set(0, f.zeichen ? sin(zeit * .8) * (imHaus ? .3 : .55) : imHaus ? 0 : .1 + sin(zeit * .5) * .05, 0);
+      const sg = imHaus || schmal ? 1 : f.seite;
+      f.logoP.position.set(sg * (-B / 2 + lb / 2 + (imHaus ? .1 : schmal ? .12 : -.32)), -H / 2 + lh / 2 + (imHaus ? .12 : -.3), imHaus ? .75 : .95 + sin(zeit * .8) * .06);
+      f.logoP.rotation.set(0, f.zeichen ? sin(zeit * .8) * (imHaus ? .3 : .55) : imHaus ? 0 : sg * .1 + sin(zeit * .5) * .05, 0);
       f.neben.forEach((p, s) => {
         const t = weich(eigen * 1.25 - s * .2); p.visible = t > .01 && !imHaus && !(schmal && s === 0); if (!p.visible) return;
-        p.scale.setScalar(max(.001, t * (schmal ? .92 : 1)));
-        p.position.copy(gang(k)); const q = schmal ? [1.5, -2.15, 1.1] : [[2.1, 2.25, -1.3], [1.75, -2.05, 1.4]][s];
-        p.position.x += q[0] + (1 - t) * 5; p.position.y += q[1] + sin(zeit * .7 + s * 2) * .08; p.position.z += q[2];
-        p.rotation.set(sin(zeit * .5 + s) * .03, -.16 + (1 - t) * 1.4 + sin(zeit * .4 + s * 3) * .04, 0);
+        p.scale.setScalar(max(.001, t * (schmal ? .92 : s ? 1 : .78)));
+        p.position.copy(gang(k)); const q = schmal ? [1.5, -2.15, 1.1] : [[2.45, 2.02, .75], [1.75, -2.05, 1.4]][s];
+        p.position.x += sg * (q[0] + (1 - t) * 5); p.position.y += q[1] + sin(zeit * .7 + s * 2) * .08; p.position.z += q[2];
+        p.rotation.set(sin(zeit * .5 + s) * .03, sg * (-.16 + (1 - t) * 1.4) + sin(zeit * .4 + s * 3) * .04, 0);
       });
     });
 
@@ -331,10 +356,15 @@ function start(glyphen) {
       const auf = 1 - Math.pow(1 - klemm(z.auf * 1.3 - .1), 4), s = (schmal ? 7.9 : 12.6) / wb;
       wort.visible = start > .01; wort.scale.setScalar(s);
       wort.position.set(0, (schmal ? -1.55 : -1.95) + flug * 1.5, 1.2 + flug * 13); wort.rotation.set((1 - auf) * -1.1, sin(zeit * .35) * .06 + z.maus.x * .08, 0);
-      metall.opacity = 1; wort.children.forEach((m, k) => { m.position.y = (1 - klemm(auf * 1.6 - k * .12)) * -.8; });
+      metall.opacity = 1; wort.children.forEach((m, k) => { 
+        // Beim Losfliegen stieben die Buchstaben auseinander
+        const q = k - (wort.children.length - 1) / 2;
+        m.position.set(m.userData.x * (1 + flug * 2.2), (1 - klemm(auf * 1.6 - k * .12)) * -.8 + flug * sin(k * 2.4 + 1) * .9, -.1 - flug * abs(q) * .25);
+        m.rotation.set(flug * (1.2 + k % 3 * .5), flug * q * .7, flug * -q * .5);
+      });
     } else {
       wort.visible = imHaus; const s = 7.2 / wb * weich(schluss * 1.6 - .5); wort.scale.setScalar(max(s, .001));
-      wort.position.set(0, 3 * HH + .32, hausZ() + .55); wort.rotation.set(0, 0, 0); wort.children.forEach(m => { m.position.y = 0; });
+      wort.position.set(0, 3 * HH + .32, hausZ() + .55); wort.rotation.set(0, 0, 0); wort.children.forEach(m => { m.position.set(m.userData.x, 0, -.1); m.rotation.set(0, 0, 0); });
     }
     haus.visible = imHaus; haus.position.set(0, 0, hausZ());
 
@@ -347,13 +377,17 @@ function start(glyphen) {
     // Kamera
     pose(n, drift, a1); mitte.copy(a1.mitte); ort.copy(a1.ort); let sx = a1.x, sy = a1.y;
     if (flug > 0) { pose(n + 1, 0, a2); mitte.lerp(a2.mitte, flug); ort.lerp(a2.ort, flug); sx = misch(sx, a2.x, flug); sy = misch(sy, a2.y, flug); }
-    grund.uSeite.value = schmal ? 0 : klemm(-sx / .195);
+    grund.uSeite.value = schmal ? 0 : klemm(-sx / .195, -1);
     kamera.setViewOffset(breite, hoehe, sx * breite, sy * hoehe, breite, hoehe);
     const weit = ort.distanceTo(mitte);
     kamera.position.copy(ort); kamera.position.x += z.maus.x * weit * .06; kamera.position.y = max(.4 * (imHaus ? 1 : -9), kamera.position.y - z.maus.y * weit * .04);
     kamera.lookAt(mitte); kamera.rotateZ(sin(flug * PI) * (n % 2 ? .07 : -.07));
 
-    akte.forEach((a, k) => { const abst = k === n ? roh : k === n + 1 ? 1 - roh : 1, o = klemm(1.15 - abst * 2.9), t = texte[k]; t.style.opacity = o; t.style.visibility = o < .02 ? 'hidden' : ''; });
+    // Staub zieht mit der Kamera
+    flimmer.visible = !still; staub.uT.value = zeit; vorher.sub(kamera.position).multiplyScalar(dt ? .016 / dt : 0).clampLength(0, 1.4);
+    staub.uZug.value.lerp(vorher, folgen(10)); vorher.copy(kamera.position); staub.uKamera.value.copy(kamera.position);
+
+    akte.forEach((a, k) => { const abst = k === n ? roh : k === n + 1 ? 1 - roh : 1, o = klemm(1.15 - abst * 2.9), t = texte[k]; t.style.opacity = o; t.style.transform = still ? '' : `translateY(${(k === n ? -roh : k === n + 1 ? 1 - roh : 0) * 130}px)`; t.style.visibility = o < .02 ? 'hidden' : ''; });
     renderer.render(szene, kamera);
   }
   const texte = akte.map(a => a.querySelector('.text'));
