@@ -5,7 +5,7 @@
 <title>{{name}}</title>
 <meta name="claude:search" content="Webseite einer österreichischen Holding als 3D-Erlebnis: Beim Scrollen zerfallen Firmenfotos in Kacheln, durch die die Kamera fliegt, und setzen sich am Ende zur Fassade eines Hauses zusammen. Firmenwebseite, Onepager, three.js, Scrollytelling.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="{{name}} aus {{ort}}: {{#geplant}}das geplante Dach für{{/geplant}}{{#gegruendet}}das Dach über{{/gegruendet}} Firmen aus Reinigung, Fensterbau, Software, Personal, Events und Handel.">
+<meta name="description" content="{{name}} aus {{ort}}: {{#geplant}}das geplante Dach für{{/geplant}}{{#gegruendet}}das Dach über{{/gegruendet}} Firmen aus Reinigung, Fensterbau, Software, Personal, Events, Handel und Prognosemärkten.">
 {{#gesperrt}}<meta name="robots" content="noindex,nofollow">{{/gesperrt}}
 {{#url}}<link rel="canonical" href="{{url}}"><meta property="og:image" content="{{url}}/vorschau.jpg">{{/url}}
 <meta property="og:title" content="{{name}}">
@@ -31,13 +31,14 @@
   <a href="#software"><span>DKS Enterprise</span></a>
   <a href="#gastro"><span>Anetshofer &amp; Partner</span></a>
   <a href="#handel"><span>DKS Global Trading</span></a>
+  <a href="#prognose"><span>ZMarket Capital</span></a>
   <a href="#haus"><span>Das Haus</span></a>
 </nav>
 
 <main>
 <section class="akt start" id="start"><div class="fest"><div class="text">
-  <h1>{{#geplant}}Fünf Firmen ziehen unter ein Dach.{{/geplant}}{{#gegruendet}}Fünf Firmen unter einem Dach.{{/gegruendet}}</h1>
-  <p>{{#geplant}}Die {{name}} in {{ort}} soll Beteiligungen aus Reinigung, Fensterbau, Software, Personal, Events und Handel zusammenführen. Die Gründung ist in Vorbereitung.{{/geplant}}{{#gegruendet}}Die {{name}} in {{ort}} hält Beteiligungen an Unternehmen aus Reinigung, Fensterbau, Software, Personal, Events und Handel.{{/gegruendet}}</p>
+  <h1>{{#geplant}}Sechs Firmen ziehen unter ein Dach.{{/geplant}}{{#gegruendet}}Sechs Firmen unter einem Dach.{{/gegruendet}}</h1>
+  <p>{{#geplant}}Die {{name}} in {{ort}} soll Beteiligungen aus Reinigung, Fensterbau, Software, Personal, Events, Handel und Prognosemärkten zusammenführen. Die Gründung ist in Vorbereitung.{{/geplant}}{{#gegruendet}}Die {{name}} in {{ort}} hält Beteiligungen an Unternehmen aus Reinigung, Fensterbau, Software, Personal, Events, Handel und Prognosemärkten.{{/gegruendet}}</p>
   <a class="knopf" href="#reinigung">Firmen entdecken</a>
 </div></div></section>
 
@@ -76,8 +77,15 @@
   <a class="knopf" href="https://www.dksgtrading.com" rel="noopener">dksgtrading.com besuchen</a>
 </div></div></section>
 
+<section class="akt" id="prognose" style="--foto:url(bilder/prognose.jpg)"><div class="fest"><div class="text">
+  <h2>ZMarket Capital</h2>
+  <p>Technologie für Prognosemärkte. Unternehmen starten damit ihren eigenen Markt, unter eigener Marke oder im bestehenden Produkt.</p>
+  <p class="ort">ZMarket Capital, LLC, Columbia, South Carolina</p>
+  <a class="knopf" href="https://www.zmarketcapital.com/de" rel="noopener">zmarketcapital.com besuchen</a>
+</div></div></section>
+
 <section class="akt" id="haus"><div class="fest"><div class="text">
-  <h2>Ein Haus für alle fünf.</h2>
+  <h2>Ein Haus für alle sechs.</h2>
   <p>Jede Firma behält ihren Raum, ihr Team und ihren Namen. {{#geplant}}Das Dach darüber entsteht gerade in {{ort}}.{{/geplant}}{{#gegruendet}}Das Dach darüber steht in {{ort}}.{{/gegruendet}}</p>
   <p class="tipp">Tippen Sie im Haus auf ein Bild, um zur Firma zu fliegen.</p>
 </div></div></section>
@@ -88,7 +96,7 @@
   <dl>
     <div><dt>Halten</dt><dd>Sie bündelt die Firmenanteile an einer Stelle, statt sie einzeln zu verwalten.</dd></div>
     <div><dt>Führen</dt><dd>Sie nimmt die Rechte als Gesellschafterin wahr. Das Tagesgeschäft bleibt bei den Firmen.</dd></div>
-    <div><dt>Verbinden</dt><dd>Reinigung, Fenster, Software, Personal, Events und Handel sitzen näher beisammen als bisher.</dd></div>
+    <div><dt>Verbinden</dt><dd>Reinigung, Fenster, Software, Personal, Events, Handel und Prognosemärkte sitzen näher beisammen als bisher.</dd></div>
   </dl>
   {{#geplant}}<p class="hinweis">Stand der Dinge: Die Gesellschaft ist noch nicht gegründet, die Beteiligungen sind geplant und noch nicht übertragen.</p>{{/geplant}}
 </div></section>
@@ -107,6 +115,7 @@
       <li><a href="https://dksenterprise.at" rel="noopener"><img class="dunkel" src="logos/software.png" alt="DKS Enterprise" loading="lazy"><span>dksenterprise.at</span></a></li>
       <li><a href="https://www.anetshofer.com" rel="noopener"><img class="schwarz" src="logos/gastro.png" alt="Anetshofer &amp; Partner GmbH" loading="lazy"><span>anetshofer.com</span></a></li>
       <li><a href="https://www.dksgtrading.com" rel="noopener"><img class="" src="logos/handel.png" alt="DKS Global Trading Kft." loading="lazy"><span>dksgtrading.com</span></a></li>
+      <li><a href="https://www.zmarketcapital.com/de" rel="noopener"><img class="schwarz" src="logos/prognose.png" alt="ZMarket Capital, LLC" loading="lazy"><span>zmarketcapital.com</span></a></li>
     </ul>
 </div></section>
 

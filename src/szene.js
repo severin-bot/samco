@@ -9,6 +9,8 @@ const schild = document.getElementById('schild');
 const akte = [...document.querySelectorAll('.akt')];
 const boden = document.querySelector('.boden');
 const wege = [...document.querySelectorAll('#wegweiser a')];
+// Umrisse des ZMarket-Zeichens, Breite = 1
+const ZMARKET = [[[0.003,0.407],[-0.11,0.237],[-0.081,0.194],[0.001,0.323],[0.08,0.194],[0.109,0.236]],[[0.001,0.222],[-0.084,0.088],[-0.045,0.088],[0.001,0.152],[0.048,0.088],[0.085,0.088]],[[-0.13,0.193],[-0.226,0.052],[-0.198,0.009],[-0.105,0.151]],[[0.13,0.193],[0.105,0.152],[0.198,0.009],[0.221,0.053]],[[-0.245,0.007],[-0.484,-0.37],[-0.116,-0.37],[-0.155,-0.319],[-0.4,-0.318],[-0.221,-0.034]],[[-0.19,-0.081],[-0.311,-0.266],[-0.262,-0.266],[-0.166,-0.118]],[[0.245,0.007],[0.222,-0.03],[0.432,-0.369],[0.483,-0.369]],[[0.189,-0.082],[0.166,-0.118],[0.293,-0.318],[0.154,-0.318],[0.113,-0.369],[0.374,-0.369]],[[-0.128,0.049],[-0.168,-0.007],[0.043,-0.005],[-0.17,-0.261],[0.127,-0.261],[0.164,-0.205],[-0.05,-0.204],[0.156,0.048]],[[0.0,-0.407],[-0.098,-0.291],[-0.05,-0.291],[0.0,-0.346],[0.05,-0.291],[0.099,-0.291]]];
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
 
 let renderer;
@@ -125,6 +127,13 @@ function start(glyphen) {
     }`;
   const gemeinsam = { uT: { value: 0 }, uBoden: { value: -2.55 }, uKante: { value: new T.Color('#9aa3b0') } };
 
+  // Firmenzeichen aus massivem Metall statt Logo-Platte
+  function plastik(b, { ton, formen }) {
+    const g = new T.Group(), glanz = new T.MeshPhysicalMaterial({ color: ton, metalness: .75, roughness: .22, envMapIntensity: 1.3, clearcoat: 1, clearcoatRoughness: .1, emissive: ton, emissiveIntensity: .42 });
+    const m = new T.Mesh(new T.ExtrudeGeometry(formen.map(f => new T.Shape(f.map(([x, y]) => new T.Vector2(x, y)))), { depth: .05, bevelEnabled: true, bevelSize: .006, bevelOffset: -.006, bevelThickness: .014, bevelSegments: 2 }), glanz);
+    m.scale.setScalar(b); g.add(m); return g;
+  }
+
   // Abgerundete Platte mit Bildfläche, für Nebenfotos und Logos
   function platte(b, h, t, u, { glatt = .16, rand = '#15171c', hell = 1 } = {}) {
     const g = new T.Group();
@@ -148,6 +157,7 @@ function start(glyphen) {
     { id: 'software', name: 'DKS Enterprise', logo: [2.75, .576] },
     { id: 'gastro', name: 'Anetshofer & Partner', logo: [1.2, 1.677] },
     { id: 'handel', name: 'DKS Global Trading', logo: [2.45, .866] },
+    { id: 'prognose', name: 'ZMarket Capital', logo: [2.3, 1.9], zeichen: { ton: '#25dcd6', formen: ZMARKET } },
   ].map((f, k) => {
     const g = new T.Group(); szene.add(g);
     const u = { uBild: { value: leer }, uA: { value: 0 }, uSog: { value: 0 }, uMaus: { value: new T.Vector3() }, uHell: { value: 1 }, ...gemeinsam };
@@ -156,8 +166,10 @@ function start(glyphen) {
     bildDatei(`bilder/${f.id}.jpg`, u.uBild);
     const raum = { value: leer }; bildDatei(`bilder/${f.id}-raum.jpg`, raum);
     const neben = [2, 3].map((n, s) => { const t = { value: leer }; bildDatei(`bilder/${f.id}-${n}.jpg`, t); const p = platte(2.3, 1.533, .1, t); szene.add(p); return p; });
-    const lt = { value: leer }; bildDatei(`logos/${f.id}.png`, lt);
-    const logo = platte(f.logo[0], f.logo[1], .13, lt, { rand: '#cfd3d8' }); g.add(logo);
+    let logo;
+    if (f.zeichen) logo = plastik(f.logo[0], f.zeichen);
+    else { const lt = { value: leer }; bildDatei(`logos/${f.id}.png`, lt); logo = platte(f.logo[0], f.logo[1], .13, lt, { rand: '#cfd3d8' }); }
+    g.add(logo);
     const ziel = new T.Mesh(new T.PlaneGeometry(B, H), new T.MeshBasicMaterial({ visible: false })); g.add(ziel);
     ziel.userData.k = k;
     return { ...f, k, g, u, echt, spiegel, raum, neben, logoP: logo, ziel, maus: 0 };
@@ -195,17 +207,15 @@ function start(glyphen) {
   // ---------- Haus für das Schlussbild ----------
   const haus = new T.Group(); szene.add(haus);
   const HB = B + .5, HH = H + .55, stahl = new T.MeshPhysicalMaterial({ color: farbe('--stahl'), metalness: .85, roughness: .32, envMapIntensity: .9 });
-  const plaetze = [[-HB / 2, 1], [HB / 2, 1], [0, 2], [HB / 2, 0], [-HB / 2, 0]];
+  const plaetze = [[-HB / 2, 2], [HB / 2, 2], [HB / 2, 1], [-HB / 2, 1], [-HB / 2, 0], [HB / 2, 0]];
   const facade = k => [plaetze[k][0], H / 2 + .35 + plaetze[k][1] * HH];
   {
     const q = (b, h, t, x, y, z, m = stahl) => { for (const s of [1, -1]) { const e = new T.Mesh(new T.BoxGeometry(b, h, t), m); e.position.set(x, s * y, z); haus.add(e); } };
-    for (const [n, b] of [[0, 2 * HB + .3], [1, 2 * HB + .3], [2, 2 * HB + 1.2], [3, 2 * HB + 2.4]]) q(b, .3, 3.6, 0, .16 + n * HH - (n ? .06 : 0), -.9);
-    for (const x of [-HB, 0, HB]) q(.28, 2 * HH, 3, x, HH, -1.05);
-    for (const x of [-HB / 2, HB / 2]) q(.28, HH, 3, x, 2.5 * HH, -1.05);
-    for (const x of [-HB - .3, HB + .3]) q(.12, HH, .12, x, 2.5 * HH, .5);
+    for (const [n, b] of [[0, 2 * HB + .3], [1, 2 * HB + .3], [2, 2 * HB + .3], [3, 2 * HB + 2.4]]) q(b, .3, 3.6, 0, .16 + n * HH - (n ? .06 : 0), -.9);
+    for (const x of [-HB, 0, HB]) q(.28, 3 * HH, 3, x, 1.5 * HH, -1.05);
     // Warmes Licht hinter den Scheiben
     const glut = new T.MeshBasicMaterial({ color: farbe('--glut') });
-    for (const n of [1, 2, 3]) q(n === 3 ? HB - .6 : 2 * HB - .6, .05, .05, 0, n * HH - .1, .75, glut);
+    for (const n of [1, 2, 3]) q(2 * HB - .6, .05, .05, 0, n * HH - .1, .75, glut);
   }
   const spiegelboden = new T.Mesh(new T.PlaneGeometry(400, 200), new T.ShaderMaterial({
     uniforms: { uGrund: grund.uGrund }, transparent: true, depthWrite: false,
@@ -238,7 +248,7 @@ function start(glyphen) {
     return 0;
   }
   const gang = k => v.set(0, 0, -(k + 1) * schritt);
-  const hausZ = () => -7 * schritt - 12;
+  const hausZ = () => -(firmen.length + 2) * schritt - 12;
 
   function pose(n, drift, zu) {
     if (n === 0) {
@@ -278,9 +288,9 @@ function start(glyphen) {
       const akt = k + 1; let a = 0, sog = 0;
       f.g.rotation.set(0, 0, 0); f.g.scale.setScalar(1);
       if (n === 0) {
-        // Auftakt: alle fünf Fotos im Bogen hinter dem Schriftzug
-        const s = k - 2, m = schmal ? .47 : .46, wx = schmal ? 2.05 : 2.9;
-        const bx = (schmal ? [-1.55, 1.55, -3.1, 0, 3.1][k] : s * wx) + sin(zeit * .3 + k) * .05, by = schmal ? [3.3, 3.3, 1.1, 1.1, 1.1][k] : 1.42 - abs(s) * .1 + sin(zeit * .7 + k * 1.3) * .09, bz = schmal ? -.6 : -1.6 + s * s * .4;
+        // Auftakt: alle Fotos im Bogen hinter dem Schriftzug
+        const s = k - (firmen.length - 1) / 2, m = schmal ? .47 : .385, wx = 2.36;
+        const bx = (schmal ? [-3.1, 0, 3.1][k % 3] : s * wx) + sin(zeit * .3 + k) * .05, by = schmal ? (k < 3 ? 3.3 : 1.1) : 1.42 - abs(s) * .1 + sin(zeit * .7 + k * 1.3) * .09, bz = schmal ? -.6 : -1.6 + s * s * .3;
         f.g.position.set(bx, by, bz); f.g.rotation.y = schmal ? 0 : -s * .2; f.g.scale.setScalar(m);
         a = klemm(z.auf * 1.7 - abs(s) * .12);
         if (k === 0) { gang(0); const t = weich(roh * 1.25); f.g.position.lerp(v, t); f.g.rotation.y *= 1 - t; f.g.scale.setScalar(misch(m, 1, t)); }
@@ -305,7 +315,7 @@ function start(glyphen) {
       const zeig = weich(max(eigen, imHaus ? klemm((a - .75) * 4) : 0));
       const [lb, lh] = f.logo; f.logoP.visible = zeig > .01; f.logoP.scale.setScalar(max(.001, zeig * (imHaus ? .82 : 1)));
       f.logoP.position.set(-B / 2 + lb / 2 + (imHaus ? .1 : schmal ? .12 : -.32), -H / 2 + lh / 2 + (imHaus ? .12 : -.3), imHaus ? .75 : .95 + sin(zeit * .8) * .06);
-      f.logoP.rotation.set(0, imHaus ? 0 : .1 + sin(zeit * .5) * .05, 0);
+      f.logoP.rotation.set(0, f.zeichen ? sin(zeit * .8) * (imHaus ? .3 : .55) : imHaus ? 0 : .1 + sin(zeit * .5) * .05, 0);
       f.neben.forEach((p, s) => {
         const t = weich(eigen * 1.25 - s * .2); p.visible = t > .01 && !imHaus && !(schmal && s === 0); if (!p.visible) return;
         p.scale.setScalar(max(.001, t * (schmal ? .92 : 1)));
