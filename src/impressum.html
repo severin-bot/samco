@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Impressum {{name}}</title>
+<meta name="claude:search" content="Impressum der Holding-Webseite, eine schlichte Textseite.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{#gesperrt}}<meta name="robots" content="noindex,nofollow">{{/gesperrt}}
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="recht">
+<main>
+<p><a href="index.html">Zurück zur Startseite</a></p>
+<h1>Impressum</h1>
+{{#geplant}}<p class="hinweis">Die Gesellschaft ist noch nicht gegründet. Diese Seite ist ein Entwurf und wird nach der Eintragung im Firmenbuch vervollständigt.</p>{{/geplant}}
+<dl>
+<div><dt>Firma</dt><dd>{{firma}}{{#geplant}} (geplant){{/geplant}}</dd></div>
+<div><dt>Sitz</dt><dd>{{ort}}, Österreich</dd></div>
+<div><dt>Anschrift</dt><dd>{{adresse}}</dd></div>
+<div><dt>E-Mail</dt><dd>{{email}}</dd></div>
+<div><dt>Telefon</dt><dd>{{telefon}}</dd></div>
+<div><dt>Firmenbuchnummer</dt><dd>{{firmenbuchnummer}}</dd></div>
+<div><dt>Firmenbuchgericht</dt><dd>{{firmenbuchgericht}}</dd></div>
+<div><dt>UID-Nummer</dt><dd>{{uid}}</dd></div>
+<div><dt>Geschäftsführung</dt><dd>{{geschaeftsfuehrung}}</dd></div>
+<div><dt>Unternehmensgegenstand</dt><dd>Halten und Verwalten von Beteiligungen</dd></div>
+</dl>
+</main></body></html>

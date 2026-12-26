@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>{{name}}</title>
+<meta name="claude:search" content="Webseite einer österreichischen Holding als 3D-Erlebnis: Beim Scrollen zerfallen Firmenfotos in Kacheln, durch die die Kamera fliegt, und setzen sich am Ende zur Fassade eines Hauses zusammen. Firmenwebseite, Onepager, three.js, Scrollytelling.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="{{name}} aus {{ort}}: {{#geplant}}das geplante Dach für{{/geplant}}{{#gegruendet}}das Dach über{{/gegruendet}} Firmen aus Reinigung, Fensterbau, Software, Personal, Events und Handel.">
+{{#gesperrt}}<meta name="robots" content="noindex,nofollow">{{/gesperrt}}
+{{#url}}<link rel="canonical" href="{{url}}"><meta property="og:image" content="{{url}}/vorschau.jpg">{{/url}}
+<meta property="og:title" content="{{name}}">
+<meta name="theme-color" content="#0d0fb8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-marke="{{marke}}">
+<a class="sprung" href="#holding">Zum Inhalt springen</a>
+<div id="buehne" aria-hidden="true"><canvas id="szene"></canvas></div>
+<div id="schild" aria-hidden="true"></div>
+
+<header>
+  <a class="logo" href="#start" aria-label="{{name}}, zum Anfang"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M1 1h32v5H1zM4 9h12v9H4zM18 9h12v9H18zM4 20h12v9H4zM18 20h12v9H18z" fill="currentColor"/></svg>{{name}}</a>
+  <nav aria-label="Hauptmenü"><a href="#reinigung">Firmen</a><a href="#holding">Holding</a><a href="#kontakt">Kontakt</a></nav>
+</header>
+
+<nav id="wegweiser" aria-label="Firmen">
+  <a href="#start"><span>Start</span></a>
+  <a href="#reinigung"><span>DKS &amp; Partner</span></a>
+  <a href="#fenster"><span>DKS Windoors</span></a>
+  <a href="#software"><span>DKS Enterprise</span></a>
+  <a href="#gastro"><span>Anetshofer &amp; Partner</span></a>
+  <a href="#handel"><span>DKS Global Trading</span></a>
+  <a href="#haus"><span>Das Haus</span></a>
+</nav>
+
+<main>
+<section class="akt start" id="start"><div class="fest"><div class="text">
+  <h1>{{#geplant}}Fünf Firmen ziehen unter ein Dach.{{/geplant}}{{#gegruendet}}Fünf Firmen unter einem Dach.{{/gegruendet}}</h1>
+  <p>{{#geplant}}Die {{name}} in {{ort}} soll Beteiligungen aus Reinigung, Fensterbau, Software, Personal, Events und Handel zusammenführen. Die Gründung ist in Vorbereitung.{{/geplant}}{{#gegruendet}}Die {{name}} in {{ort}} hält Beteiligungen an Unternehmen aus Reinigung, Fensterbau, Software, Personal, Events und Handel.{{/gegruendet}}</p>
+  <a class="knopf" href="#reinigung">Firmen entdecken</a>
+</div></div></section>
+
+<section class="akt" id="reinigung" style="--foto:url(bilder/reinigung.jpg)"><div class="fest"><div class="text">
+  <h2>DKS &amp; Partner</h2>
+  <p>Gebäudereinigung vom Meisterbetrieb: Büros, Wohnanlagen und Hotels, dazu Glas, Fassaden und Winterdienst.</p>
+  <p class="ort">DKS &amp; Partner MT GmbH, Wien</p>
+  <a class="knopf" href="https://dks-partner.at" rel="noopener">dks-partner.at besuchen</a>
+</div></div></section>
+
+<section class="akt" id="fenster" style="--foto:url(bilder/fenster.jpg)"><div class="fest"><div class="text">
+  <h2>DKS Windoors</h2>
+  <p>Fenster, Haustüren, Schiebetüren und Sonnenschutz nach Maß. Online konfigurieren, Angebot aus Wien erhalten.</p>
+  <p class="ort">DKS Windoors GmbH &amp; Co KG, Wien</p>
+  <a class="knopf" href="https://dks-windoors.at" rel="noopener">dks-windoors.at besuchen</a>
+</div></div></section>
+
+<section class="akt" id="software" style="--foto:url(bilder/software.jpg)"><div class="fest"><div class="text">
+  <h2>DKS Enterprise</h2>
+  <p>Software, KI, Web und Marketing. Hier entsteht auch Planella, die KI für die Hotelplanung.</p>
+  <p class="ort">Wien{{#geplant}}, Gesellschaft in Vorbereitung{{/geplant}}</p>
+  <a class="knopf" href="https://dksenterprise.at" rel="noopener">dksenterprise.at besuchen</a>
+</div></div></section>
+
+<section class="akt" id="gastro" style="--foto:url(bilder/gastro.jpg)"><div class="fest"><div class="text">
+  <h2>Anetshofer &amp; Partner</h2>
+  <p>Personal für jede Branche in Wien, dazu Firmenevents und Catering vom ersten Glas bis zum letzten Gang.</p>
+  <p class="ort">Anetshofer &amp; Partner GmbH, Wien</p>
+  <a class="knopf" href="https://www.anetshofer.com" rel="noopener">anetshofer.com besuchen</a>
+</div></div></section>
+
+<section class="akt" id="handel" style="--foto:url(bilder/handel.jpg)"><div class="fest"><div class="text">
+  <h2>DKS Global Trading</h2>
+  <p>Handel mit Fenstern und Türen, von Ungarn aus. Mit Konfigurator, Produktkatalog und Portal für Partner.</p>
+  <p class="ort">DKS Global Trading Kft., Pécs</p>
+  <a class="knopf" href="https://www.dksgtrading.com" rel="noopener">dksgtrading.com besuchen</a>
+</div></div></section>
+
+<section class="akt" id="haus"><div class="fest"><div class="text">
+  <h2>Ein Haus für alle fünf.</h2>
+  <p>Jede Firma behält ihren Raum, ihr Team und ihren Namen. {{#geplant}}Das Dach darüber entsteht gerade in {{ort}}.{{/geplant}}{{#gegruendet}}Das Dach darüber steht in {{ort}}.{{/gegruendet}}</p>
+  <p class="tipp">Tippen Sie im Haus auf ein Bild, um zur Firma zu fliegen.</p>
+</div></div></section>
+
+<div class="boden">
+<section id="holding"><div class="breit">
+  <h2>{{#geplant}}Was die Holding tun soll{{/geplant}}{{#gegruendet}}Was die Holding tut{{/gegruendet}}</h2>
+  <dl>
+    <div><dt>Halten</dt><dd>Sie bündelt die Firmenanteile an einer Stelle, statt sie einzeln zu verwalten.</dd></div>
+    <div><dt>Führen</dt><dd>Sie nimmt die Rechte als Gesellschafterin wahr. Das Tagesgeschäft bleibt bei den Firmen.</dd></div>
+    <div><dt>Verbinden</dt><dd>Reinigung, Fenster, Software, Personal, Events und Handel sitzen näher beisammen als bisher.</dd></div>
+  </dl>
+  {{#geplant}}<p class="hinweis">Stand der Dinge: Die Gesellschaft ist noch nicht gegründet, die Beteiligungen sind geplant und noch nicht übertragen.</p>{{/geplant}}
+</div></section>
+
+<section id="kontakt"><div class="breit">
+  <h2>Kontakt</h2>
+  <div class="adresse">
+      {{#email}}<p class="gross"><a href="mailto:{{email}}">{{email}}</a></p>{{/email}}
+      {{#telefon}}<p class="gross">{{telefon}}</p>{{/telefon}}
+      {{#keineEmail}}<p class="gross">Adresse und E-Mail folgen mit der Gründung.</p>{{/keineEmail}}
+      <p>{{name}}, {{ort}}, Niederösterreich</p>
+  </div>
+    <ul>
+      <li><a href="https://dks-partner.at" rel="noopener"><img class="" src="logos/reinigung.png" alt="DKS &amp; Partner MT GmbH" loading="lazy"><span>dks-partner.at</span></a></li>
+      <li><a href="https://dks-windoors.at" rel="noopener"><img class="" src="logos/fenster.png" alt="DKS Windoors GmbH &amp; Co KG" loading="lazy"><span>dks-windoors.at</span></a></li>
+      <li><a href="https://dksenterprise.at" rel="noopener"><img class="dunkel" src="logos/software.png" alt="DKS Enterprise" loading="lazy"><span>dksenterprise.at</span></a></li>
+      <li><a href="https://www.anetshofer.com" rel="noopener"><img class="schwarz" src="logos/gastro.png" alt="Anetshofer &amp; Partner GmbH" loading="lazy"><span>anetshofer.com</span></a></li>
+      <li><a href="https://www.dksgtrading.com" rel="noopener"><img class="" src="logos/handel.png" alt="DKS Global Trading Kft." loading="lazy"><span>dksgtrading.com</span></a></li>
+    </ul>
+</div></section>
+
+<footer><div class="breit"><span>© {{jahr}} {{name}}</span><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div></footer>
+</div>
+</main>
+<script type="module" src="szene.js"></script>
+</body>
+</html>
